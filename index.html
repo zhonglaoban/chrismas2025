@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手势控制圣诞树</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/three/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+</head>
+<body>
+    <header>
+        <h1>🎄 手势控制圣诞树 🎄</h1>
+        <p class="subtitle">使用摄像头手势控制圣诞树的灯光和装饰效果</p>
+    </header>
+    
+    <div class="container">
+        <div class="tree-section">
+            <h2 class="section-title"><span class="icon">🎄</span> 圣诞树</h2>
+            <canvas id="treeCanvas" width="500" height="600"></canvas>
+            <div class="status" id="treeStatus">
+                圣诞树状态: <span class="lights-on">灯光开启</span> | 手势: <span id="currentGesture">等待识别...</span>
+            </div>
+        </div>
+        
+        <div class="camera-section">
+            <h2 class="section-title"><span class="icon">📷</span> 手势识别</h2>
+            <div class="camera-gesture-container">
+                <canvas id="cameraCanvas" width="250" height="188"></canvas>
+                <div class="gesture-info">
+                    <h3><span class="icon">👐</span> 手势控制说明</h3>
+                    <div class="gesture-item">
+                        <div class="gesture-name">👋 挥手</div>
+                        <div class="gesture-desc">切换圣诞树灯光</div>
+                    </div>
+                    <div class="gesture-item">
+                        <div class="gesture-name">✌️ 剪刀手 (V字)</div>
+                        <div class="gesture-desc">切换装饰类型</div>
+                    </div>
+                    <div class="gesture-item">
+                        <div class="gesture-name">👍 竖大拇指</div>
+                        <div class="gesture-desc">切换雪花效果</div>
+                    </div>
+                    <div class="gesture-item">
+                        <div class="gesture-name">👆 伸出一根手指</div>
+                        <div class="gesture-desc">添加一个装饰球</div>
+                    </div>
+                    <div class="gesture-item">
+                        <div class="gesture-name">🤏 捏合手势</div>
+                        <div class="gesture-desc">缩放圣诞树</div>
+                    </div>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="startCamera" class="control-btn">
+                    <span class="icon">📷</span> 开启摄像头
+                </button>
+                <button id="toggleLights" class="control-btn">
+                    <span class="icon">💡</span> 切换灯光
+                </button>
+                <button id="changeOrnament" class="control-btn">
+                    <span class="icon">🔮</span> 切换装饰
+                </button>
+                <button id="toggleSnow" class="control-btn">
+                    <span class="icon">❄️</span> 切换雪花
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>使用MediaPipe Hand Pose模型进行手部关键点检测 | 请确保允许浏览器访问您的摄像头</p>
+        <p>手势控制圣诞树 - 节日快乐！</p>
+    </footer>
+
+    <video id="video" style="display: none;"></video>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
