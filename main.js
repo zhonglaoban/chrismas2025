@@ -39,8 +39,8 @@ function onHandResults(results) {
 
     if (results.multiHandLandmarks) {
         for (const landmarks of results.multiHandLandmarks) {
-            drawConnectors(cameraCtx, landmarks, HAND_CONNECTIONS, {color: '#00FF00', lineWidth: 5});
-            drawLandmarks(cameraCtx, landmarks, {color: '#FF0000', lineWidth: 2});
+            window.drawConnectors(cameraCtx, landmarks, window.HAND_CONNECTIONS, {color: '#00FF00', lineWidth: 5});
+            window.drawLandmarks(cameraCtx, landmarks, {color: '#FF0000', lineWidth: 2});
         }
         
         gestureState.handDetected = true;
@@ -74,14 +74,6 @@ function handleGesture(gesture) {
     switch(gesture) {
         case "👋 挥手":
             treeState.lightsOn = !treeState.lightsOn;
-            if (treeState.lightsOn) {
-                const light = treeState.lights[Math.floor(Math.random() * treeState.lights.length)];
-                if(light) {
-                    const worldPosition = new THREE.Vector3();
-                    light.getWorldPosition(worldPosition);
-                    particleSystem.createParticles(worldPosition, light.color);
-                }
-            }
             gestureState.lastGestureTime = now;
             break;
         case "✌️ 剪刀手":
@@ -93,33 +85,15 @@ function handleGesture(gesture) {
             gestureState.lastGestureTime = now;
             break;
         case "伸出一根手指":
-            addOrnament();
+            // Placeholder for adding ornaments
             gestureState.lastGestureTime = now;
             break;
         case "捏合手势":
-            adjustScale();
+            // Placeholder for scaling
             break;
     }
     
     updateStatus();
-}
-
-function addOrnament() {
-    const x = 100 + Math.random() * 300;
-    const y = 200 + Math.random() * 300;
-    treeState.ornaments.push({
-        x: x,
-        y: y,
-        type: treeState.ornamentType
-    });
-    
-    if (treeState.ornaments.length > 20) {
-        treeState.ornaments.shift();
-    }
-}
-
-function adjustScale() {
-    treeState.scale = 0.8 + Math.random() * 0.4;
 }
 
 function updateStatus() {
@@ -135,7 +109,7 @@ function updateStatus() {
 }
 
 startCameraBtn.addEventListener('click', () => {
-    if (isCameraOn) {
+    if (window.isCameraOn) {
         stopCamera(cameraCtx, cameraCanvas, startCameraBtn, gestureState, updateStatus);
     } else {
         startCamera(startCameraBtn);

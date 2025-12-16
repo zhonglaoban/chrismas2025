@@ -2,10 +2,10 @@ import 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js';
 import 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js';
 
 let hands, mediaPipeCamera;
-let isCameraOn = false;
+window.isCameraOn = false;
 
 export function initHandDetection(videoElement, onHandResults) {
-    hands = new Hands({
+    hands = new window.Hands({
         locateFile: (file) => {
             return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
         }
@@ -20,7 +20,7 @@ export function initHandDetection(videoElement, onHandResults) {
     
     hands.onResults(onHandResults);
 
-    mediaPipeCamera = new Camera(videoElement, {
+    mediaPipeCamera = new window.Camera(videoElement, {
         onFrame: async () => {
             await hands.send({ image: videoElement });
         },
@@ -30,7 +30,7 @@ export function initHandDetection(videoElement, onHandResults) {
 }
 
 export function startCamera(startCameraBtn) {
-    if (isCameraOn) return;
+    if (window.isCameraOn) return;
 
     if (!hands) {
         console.error("手部检测尚未初始化。");
@@ -38,7 +38,7 @@ export function startCamera(startCameraBtn) {
     }
 
     mediaPipeCamera.start().then(() => {
-        isCameraOn = true;
+        window.isCameraOn = true;
         startCameraBtn.innerHTML = '<span class="icon">📷</span> 关闭摄像头';
         startCameraBtn.disabled = false;
     }).catch(err => {
@@ -49,9 +49,9 @@ export function startCamera(startCameraBtn) {
 }
 
 export function stopCamera(cameraCtx, cameraCanvas, startCameraBtn, gestureState, updateStatus) {
-    if (!isCameraOn || !mediaPipeCamera) return;
+    if (!window.isCameraOn || !mediaPipeCamera) return;
     mediaPipeCamera.stop();
-    isCameraOn = false;
+    window.isCameraOn = false;
     cameraCtx.clearRect(0, 0, cameraCanvas.width, cameraCanvas.height);
     startCameraBtn.innerHTML = '<span class="icon">📷</span> 开启摄像头';
     gestureState.currentGesture = "等待识别...";
