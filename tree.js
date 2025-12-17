@@ -32,18 +32,15 @@ export function initThreeJS(treeCanvas, treeState) {
         renderer.setPixelRatio(window.devicePixelRatio);
         renderer.setClearColor(0x0a2e38, 1); // 恢复深蓝色背景
 
-        // 更柔和的灯光设置
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); // 降低环境光强度
+        // 更柔和的灯光设置 - 降低主灯光
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2); // 进一步降低环境光
         scene.add(ambientLight);
         
-        const directionalLight = new THREE.DirectionalLight(0xfff5e1, 0.6); // 降低主光强度
+        const directionalLight = new THREE.DirectionalLight(0xfff5e1, 0.3); // 大幅降低主光强度
         directionalLight.position.set(5, 10, 7.5);
         scene.add(directionalLight);
         
-        // 添加补光
-        const fillLight = new THREE.DirectionalLight(0x87ceeb, 0.2); // 降低补光强度
-        fillLight.position.set(-5, 5, -5);
-        scene.add(fillLight);
+        // 移除补光，让装饰品灯光更突出
 
         create3DTree(treeState);
         snowfall = new Snowfall(scene);
@@ -132,7 +129,7 @@ function create3DTree(treeState) {
     const starMaterial = new THREE.MeshStandardMaterial({ 
         color: 0xffd700, 
         emissive: 0xffd700, 
-        emissiveIntensity: 0.2, // 降低发光强度
+        emissiveIntensity: 0.1, // 进一步降低发光强度
         roughness: 0.3, 
         metalness: 0.9 
     });
@@ -148,23 +145,23 @@ function create3DTree(treeState) {
     
     scene.add(tree);
 
-    // 更柔和的灯光设置
+    // 大幅减少树上的灯光，让装饰品灯光更突出
     const lightsGroup = new THREE.Group();
-    const lightCount = 50; // 减少灯光数量
+    const lightCount = 20; // 大幅减少灯光数量
     const lightColors = [0xff6b6b, 0x4ecdc4, 0x45b7d1, 0x96ceb4, 0xfeca57]; // 更自然的颜色
     const cones = [cone1, cone2, cone3];
 
     for (let i = 0; i < lightCount; i++) {
         const color = lightColors[i % lightColors.length];
-        const light = new THREE.PointLight(color, 0.8, 3); // 降低灯光强度和范围
+        const light = new THREE.PointLight(color, 0.4, 2); // 大幅降低灯光强度和范围
         
         // 更自然的灯光球体
         const lightSphere = new THREE.Mesh(
-            new THREE.SphereGeometry(0.05, 6, 6), // 减小灯光球体大小
+            new THREE.SphereGeometry(0.03, 6, 6), // 减小灯光球体大小
             new THREE.MeshBasicMaterial({ 
                 color: color, 
                 emissive: color, 
-                emissiveIntensity: 0.8 // 降低发光强度
+                emissiveIntensity: 0.4 // 降低发光强度
             })
         );
         light.add(lightSphere);
@@ -183,7 +180,7 @@ function create3DTree(treeState) {
     }
     tree.add(lightsGroup);
 
-    // 添加一些装饰球
+    // 在装饰品上添加灯光
     const ornamentGroup = new THREE.Group();
     const ornamentCount = 15;
 
@@ -205,7 +202,26 @@ function create3DTree(treeState) {
         const z = Math.sin(angle) * radiusAtY * 0.7;
 
         ornament.position.set(x, y, z);
+        
+        // 为装饰品添加灯光
+        const ornamentLight = new THREE.PointLight(0xffffff, 0.6, 1.5);
+        ornamentLight.position.copy(ornament.position);
+        ornamentLight.position.y += 0.1; // 稍微向上偏移
+        
+        // 装饰品灯光球体
+        const lightSphere = new THREE.Mesh(
+            new THREE.SphereGeometry(0.02, 6, 6),
+            new THREE.MeshBasicMaterial({ 
+                color: 0xffffff, 
+                emissive: 0xffffff, 
+                emissiveIntensity: 0.8
+            })
+        );
+        ornamentLight.add(lightSphere);
+        
         ornamentGroup.add(ornament);
+        ornamentGroup.add(ornamentLight);
+        treeState.lights.push(ornamentLight);
     }
     tree.add(ornamentGroup);
 }
@@ -294,16 +310,16 @@ class Snowfall {
             // 创建单个雪花网格
             const snowflake = new THREE.Mesh(snowflakeGeometry, snowflakeMaterial);
             
-            // 设置雪花位置和旋转
+            // 设置雪花位置和旋转 - 雪花在树的前面（z轴更小）
             snowflake.position.set(
                 x + (Math.random() - 0.5) * 1.0, // 增加随机偏移
                 Math.random() * 30 + 15, // 增加起始高度
-                z + (Math.random() - 0.5) * 1.0  // 增加随机偏移
+                z + (Math.random() - 0.5) * 1.0 - 5  // 雪花在树前面（z轴减小）
             );
             
             snowflake.rotation.z = Math.random() * Math.PI * 2;
             snowflake.userData = {
-                fallSpeed: 0.01 + Math.random() * 0.02,
+                fallSpeed: 0.03 + Math.random() * 0.04, // 增加下落速度
                 rotationSpeed: 0.002 + Math.random() * 0.003,
                 driftSpeed: 0.001 + Math.random() * 0.002
             };
@@ -356,7 +372,7 @@ class Snowfall {
             const snowflake = this.snowflakes[i];
             const userData = snowflake.userData;
             
-            // 雪花下落
+            // 雪花下落 - 增加速度
             snowflake.position.y -= userData.fallSpeed;
             
             // 雪花旋转
@@ -370,7 +386,7 @@ class Snowfall {
             if (snowflake.position.y < -25) {
                 snowflake.position.y = 40;
                 snowflake.position.x += (Math.random() - 0.5) * 2;
-                snowflake.position.z += (Math.random() - 0.5) * 2;
+                snowflake.position.z += (Math.random() - 0.5) * 2 - 5; // 保持在前面的位置
             }
         }
     }
