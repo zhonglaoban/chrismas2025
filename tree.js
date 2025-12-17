@@ -30,7 +30,9 @@ export function initThreeJS(treeCanvas, treeState) {
         });
         renderer.setSize(threeCanvas.width, threeCanvas.height);
         renderer.setPixelRatio(window.devicePixelRatio);
-        renderer.setClearColor(0x0a2e38, 1); // 恢复深蓝色背景
+        
+        // 创建渐变背景 - 放在场景后面
+        createGradientBackground();
 
         // 更柔和的灯光设置 - 降低主灯光
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.2); // 进一步降低环境光
@@ -54,6 +56,57 @@ export function initThreeJS(treeCanvas, treeState) {
         console.error("Three.js初始化失败:", error);
         fallbackTo2D(treeCanvas);
     }
+}
+
+function createGradientBackground() {
+    // 创建渐变背景几何体 - 放在场景后面
+    const geometry = new THREE.PlaneGeometry(200, 200); // 增大背景尺寸
+    
+    // 创建渐变材质
+    const material = new THREE.ShaderMaterial({
+        uniforms: {
+            topColor: { value: new THREE.Color(0x0a1a2a) }, // 深蓝色顶部
+            bottomColor: { value: new THREE.Color(0x1a3a5a) }, // 浅蓝色底部
+            time: { value: 0 }
+        },
+        vertexShader: `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 topColor;
+            uniform vec3 bottomColor;
+            uniform float time;
+            varying vec2 vUv;
+            
+            void main() {
+                // 创建垂直渐变
+                vec3 color = mix(bottomColor, topColor, vUv.y);
+                
+                // 添加微弱的星星效果
+                float star = 0.0;
+                for (int i = 0; i < 20; i++) {
+                    vec2 starPos = vec2(
+                        mod(float(i) * 123.456, 1.0),
+                        mod(float(i) * 321.654, 1.0)
+                    );
+                    float dist = distance(vUv, starPos);
+                    star += 0.002 / (dist * 50.0) * (0.5 + 0.5 * sin(time + float(i) * 10.0));
+                }
+                
+                color += vec3(star);
+                gl_FragColor = vec4(color, 1.0);
+            }
+        `,
+        side: THREE.BackSide
+    });
+    
+    const background = new THREE.Mesh(geometry, material);
+    background.position.z = -100; // 将背景放在更远的位置
+    scene.add(background);
 }
 
 export function animate(treeState) {
@@ -274,119 +327,88 @@ class Snowfall {
     constructor(scene) {
         this.scene = scene;
         this.snowflakes = [];
-        const snowflakeCount = 80; // 减少数量，因为现在是真正的网格对象
+        this.particleCount = 300; // 减少粒子数量以提高性能
         
-        // 创建六边形雪花几何体
-        const snowflakeGeometry = this.createHexagonGeometry();
-        
-        // 创建雪花材质
-        const snowflakeMaterial = new THREE.MeshBasicMaterial({
+        // 创建简单的雪花材质
+        this.snowflakeMaterial = new THREE.MeshBasicMaterial({
             color: 0xffffff,
             transparent: true,
-            opacity: 0.9,
+            opacity: 0.8,
             side: THREE.DoubleSide
         });
-
-        // 创建雪花实例数组
-        this.snowflakes = [];
         
-        // 正六边形网格分布
-        const hexRadius = 3.0; // 增加间距
+        // 创建简单的雪花几何体
+        this.geometry = this.createSimpleHexagonGeometry();
         
-        for (let i = 0; i < snowflakeCount; i++) {
-            // 六边形网格坐标
-            const row = Math.floor(i / 6);
-            const col = i % 6;
+        this.initSnowflakes();
+    }
+    
+    createSimpleHexagonGeometry() {
+        // 使用简单的CircleGeometry创建六边形
+        const geometry = new THREE.CircleGeometry(0.3, 6);
+        return geometry;
+    }
+    
+    initSnowflakes() {
+        for (let i = 0; i < this.particleCount; i++) {
+            const snowflake = new THREE.Mesh(this.geometry, this.snowflakeMaterial);
             
-            // 六边形网格布局
-            let x = (col - 2.5) * hexRadius * 1.5;
-            let z = (row - 8) * hexRadius * Math.sqrt(3);
-            
-            // 奇数行偏移
-            if (row % 2 === 1) {
-                x += hexRadius * 0.75;
-            }
-            
-            // 创建单个雪花网格
-            const snowflake = new THREE.Mesh(snowflakeGeometry, snowflakeMaterial);
-            
-            // 设置雪花位置和旋转 - 雪花在树的前面（z轴更小）
+            // 随机位置 - 覆盖整个场景
             snowflake.position.set(
-                x + (Math.random() - 0.5) * 1.0, // 增加随机偏移
-                Math.random() * 30 + 15, // 增加起始高度
-                z + (Math.random() - 0.5) * 1.0 - 5  // 雪花在树前面（z轴减小）
+                (Math.random() - 0.5) * 40, // x: -20 到 20
+                Math.random() * 50 + 10,    // y: 10 到 60
+                (Math.random() - 0.5) * 40 - 5 // z: -25 到 15，在树前面
             );
             
+            // 随机旋转
             snowflake.rotation.z = Math.random() * Math.PI * 2;
-            snowflake.userData = {
-                fallSpeed: 0.03 + Math.random() * 0.04, // 增加下落速度
-                rotationSpeed: 0.002 + Math.random() * 0.003,
-                driftSpeed: 0.001 + Math.random() * 0.002
-            };
             
-            // 随机缩放雪花大小 - 增加一倍
-            const scale = 0.2 + Math.random() * 0.2; // 从0.1-0.2增加到0.2-0.4
+            // 随机缩放
+            const scale = 0.2 + Math.random() * 0.3;
             snowflake.scale.set(scale, scale, scale);
+            
+            // 雪花属性
+            snowflake.userData = {
+                fallSpeed: 0.03 + Math.random() * 0.04, // 下落速度
+                rotationSpeed: 0.005 + Math.random() * 0.01,
+                driftSpeed: 0.002 + Math.random() * 0.003, // 飘动速度
+                floatOffset: Math.random() * Math.PI * 2, // 浮动相位
+                floatAmplitude: 0.1 + Math.random() * 0.2 // 浮动幅度
+            };
             
             this.snowflakes.push(snowflake);
             this.scene.add(snowflake);
         }
     }
-
-    createHexagonGeometry() {
-        const geometry = new THREE.BufferGeometry();
-        
-        // 创建真正的六边形雪花形状
-        const vertices = [];
-        const indices = [];
-        const radius = 2.0; // 基础半径增加一倍（从1.0到2.0）
-        
-        // 六边形外轮廓顶点
-        for (let i = 0; i < 6; i++) {
-            const angle = (i / 6) * Math.PI * 2;
-            vertices.push(
-                Math.cos(angle) * radius,
-                Math.sin(angle) * radius,
-                0
-            );
-        }
-        
-        // 中心点
-        vertices.push(0, 0, 0);
-        
-        // 创建三角形面片（扇形分割）
-        for (let i = 0; i < 6; i++) {
-            const next = (i + 1) % 6;
-            indices.push(i, next, 6); // 中心点索引为6
-        }
-        
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-        geometry.setIndex(indices);
-        geometry.computeVertexNormals();
-        
-        return geometry;
-    }
-
+    
     update() {
+        const time = Date.now() * 0.001;
+        
         for (let i = 0; i < this.snowflakes.length; i++) {
             const snowflake = this.snowflakes[i];
             const userData = snowflake.userData;
             
-            // 雪花下落 - 增加速度
+            // 雪花下落
             snowflake.position.y -= userData.fallSpeed;
             
             // 雪花旋转
             snowflake.rotation.z += userData.rotationSpeed;
             
-            // 雪花轻微左右飘动
-            snowflake.position.x += Math.sin(Date.now() * 0.001 + i * 10) * userData.driftSpeed;
-            snowflake.position.z += Math.cos(Date.now() * 0.001 + i * 10) * userData.driftSpeed * 0.5;
+            // 随机飘动
+            snowflake.position.x += Math.sin(time * 2 + i) * userData.driftSpeed;
+            snowflake.position.z += Math.cos(time * 1.5 + i * 2) * userData.driftSpeed;
+            
+            // 轻微浮动效果
+            snowflake.position.y += Math.sin(time * 3 + userData.floatOffset) * userData.floatAmplitude * 0.1;
             
             // 雪花超出屏幕后重置到顶部
-            if (snowflake.position.y < -25) {
-                snowflake.position.y = 40;
-                snowflake.position.x += (Math.random() - 0.5) * 2;
-                snowflake.position.z += (Math.random() - 0.5) * 2 - 5; // 保持在前面的位置
+            if (snowflake.position.y < -30) {
+                snowflake.position.y = 60;
+                snowflake.position.x = (Math.random() - 0.5) * 40;
+                snowflake.position.z = (Math.random() - 0.5) * 40 - 5;
+                
+                // 重置浮动相位
+                snowflake.userData.floatOffset = Math.random() * Math.PI * 2;
             }
         }
     }
