@@ -73,14 +73,16 @@ export function createGradientBackground(scene) {
 }
 
 export function createGrassGround(scene) {
-    // 创建草地几何体
-    const geometry = new THREE.PlaneGeometry(100, 100, 20, 20);
+    // 创建更真实的草地几何体 - 使用细分平面
+    const geometry = new THREE.PlaneGeometry(100, 100, 50, 50); // 增加细分
     
-    // 创建草地材质
+    // 创建草地材质 - 使用纹理和法线贴图效果
     const material = new THREE.MeshStandardMaterial({
         color: 0x2d5a27, // 深绿色草地
-        roughness: 0.8,
-        metalness: 0.1
+        roughness: 0.9,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.95
     });
     
     const ground = new THREE.Mesh(geometry, material);
@@ -90,28 +92,88 @@ export function createGrassGround(scene) {
     
     scene.add(ground);
     
-    // 添加一些草叶
+    // 创建更真实的草叶系统
     const grassGroup = new THREE.Group();
-    for (let i = 0; i < 100; i++) {
-        const grassGeometry = new THREE.PlaneGeometry(0.1, 0.5);
+    
+    // 创建多种草叶类型
+    const grassTypes = [
+        { width: 0.08, height: 0.6, color: 0x3a7d34 }, // 高草
+        { width: 0.12, height: 0.4, color: 0x458b45 }, // 中草
+        { width: 0.06, height: 0.3, color: 0x4caf50 }  // 矮草
+    ];
+    
+    // 创建300个草叶，增加密度
+    for (let i = 0; i < 300; i++) {
+        const type = grassTypes[Math.floor(Math.random() * grassTypes.length)];
+        const grassGeometry = new THREE.PlaneGeometry(type.width, type.height);
+        
+        // 创建更真实的草叶材质
         const grassMaterial = new THREE.MeshBasicMaterial({
-            color: 0x3a7d34,
+            color: type.color,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.8
+            opacity: 0.7 + Math.random() * 0.3, // 随机透明度
+            alphaTest: 0.1
         });
         
         const grass = new THREE.Mesh(grassGeometry, grassMaterial);
-        grass.position.set(
-            (Math.random() - 0.5) * 80,
-            -4.8,
-            (Math.random() - 0.5) * 80
-        );
-        grass.rotation.x = Math.random() * 0.2 - 0.1;
-        grass.rotation.z = Math.random() * Math.PI * 2;
+        
+        // 更自然的分布
+        const x = (Math.random() - 0.5) * 90;
+        const z = (Math.random() - 0.5) * 90;
+        const y = -4.8 + Math.random() * 0.2; // 轻微高度变化
+        
+        grass.position.set(x, y, z);
+        
+        // 更自然的旋转和弯曲
+        grass.rotation.x = Math.random() * 0.3 - 0.15; // 轻微前后倾斜
+        grass.rotation.z = Math.random() * Math.PI * 2; // 随机朝向
+        
+        // 添加轻微缩放变化
+        const scale = 0.8 + Math.random() * 0.4;
+        grass.scale.set(scale, scale, scale);
         
         grassGroup.add(grass);
     }
+    
+    // 添加一些草堆效果
+    for (let i = 0; i < 20; i++) {
+        const clusterGroup = new THREE.Group();
+        const clusterX = (Math.random() - 0.5) * 80;
+        const clusterZ = (Math.random() - 0.5) * 80;
+        
+        // 每个草堆包含5-8个草叶
+        const clusterSize = 5 + Math.floor(Math.random() * 4);
+        for (let j = 0; j < clusterSize; j++) {
+            const type = grassTypes[Math.floor(Math.random() * grassTypes.length)];
+            const grassGeometry = new THREE.PlaneGeometry(type.width, type.height);
+            const grassMaterial = new THREE.MeshBasicMaterial({
+                color: type.color,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const grass = new THREE.Mesh(grassGeometry, grassMaterial);
+            
+            // 在草堆内随机分布
+            const offsetX = (Math.random() - 0.5) * 1.5;
+            const offsetZ = (Math.random() - 0.5) * 1.5;
+            const y = -4.8 + Math.random() * 0.3;
+            
+            grass.position.set(clusterX + offsetX, y, clusterZ + offsetZ);
+            grass.rotation.x = Math.random() * 0.2 - 0.1;
+            grass.rotation.z = Math.random() * Math.PI * 2;
+            
+            const scale = 0.9 + Math.random() * 0.3;
+            grass.scale.set(scale, scale, scale);
+            
+            clusterGroup.add(grass);
+        }
+        
+        grassGroup.add(clusterGroup);
+    }
+    
     scene.add(grassGroup);
     
     return { ground, grassGroup };

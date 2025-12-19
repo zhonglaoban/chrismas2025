@@ -36,19 +36,29 @@ export function create3DTree(scene, treeState) {
     cone3.position.y = 4.5;
     tree.add(cone3);
     
-    // 树顶星星 - 更精致的金属金
+    // 树顶星星 - 真正的五角星几何体
     const starMaterial = new THREE.MeshStandardMaterial({ 
         color: 0xffd700, 
         emissive: 0xffd700, 
-        emissiveIntensity: 0.1, // 进一步降低发光强度
-        roughness: 0.3, 
-        metalness: 0.9 
+        emissiveIntensity: 0.8, // 大幅增强发光强度
+        roughness: 0.2, 
+        metalness: 0.9,
+        transparent: true,
+        opacity: 0.9
     });
     
-    // 创建更精致的星星
-    const starGeometry = new THREE.SphereGeometry(0.3, 8, 6);
+    // 创建真正的五角星几何体
+    const starGeometry = createStarGeometry(0.6, 0.3, 5); // 外半径0.6，内半径0.3，5个角
     const star = new THREE.Mesh(starGeometry, starMaterial);
-    star.position.set(0, 6.5, 0);
+    star.position.set(0, 6.8, 0);
+    star.rotation.x = Math.PI / 2; // 让星星水平放置
+    
+    // 为星星添加点光源，增强照明效果
+    const starLight = new THREE.PointLight(0xffd700, 0.5, 3);
+    starLight.position.copy(star.position);
+    tree.add(starLight);
+    treeState.lights.push(starLight);
+    
     tree.add(star);
 
     tree.position.set(0, 0, 0);
@@ -60,6 +70,44 @@ export function create3DTree(scene, treeState) {
     createStringLights(tree, treeState);
 
     return tree;
+}
+
+// 创建五角星几何体的函数
+function createStarGeometry(outerRadius, innerRadius, points) {
+    const geometry = new THREE.BufferGeometry();
+    const vertices = [];
+    const indices = [];
+    
+    // 创建五角星的顶点 - 先外角后内角的顺序
+    for (let i = 0; i < points * 2; i++) {
+        const radius = i % 2 === 0 ? outerRadius : innerRadius;
+        const angle = (i / (points * 2)) * Math.PI * 2;
+        
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        
+        vertices.push(x, y, 0);
+    }
+    
+    // 创建三角形面片 - 正确的五角星连接方式
+    for (let i = 0; i < points; i++) {
+        const outerIndex = i * 2;
+        const innerIndex = i * 2 + 1;
+        const nextOuterIndex = ((i + 1) % points) * 2;
+        
+        // 创建两个三角形：外角-内角-下一个外角
+        indices.push(outerIndex, innerIndex, nextOuterIndex);
+        
+        // 创建三角形：内角-下一个外角-下一个内角
+        const nextInnerIndex = ((i + 1) % points) * 2 + 1;
+        indices.push(innerIndex, nextOuterIndex, nextInnerIndex);
+    }
+    
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    
+    return geometry;
 }
 
 function createStringLights(tree, treeState) {
